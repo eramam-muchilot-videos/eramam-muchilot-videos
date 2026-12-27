@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>വീഡിയോകൾ | എരമം മുച്ചിലോട്ട് പെരുങ്കളിയാട്ടം 2027</title>
+<meta name="description" content="Perumgaliyattam 2027 videos from Eramam Muchilot Bhagavathi Kshethram.">
+<meta name="theme-color" content="#B80F17">
+<meta property="og:title" content="എരമം മുച്ചിലോട്ട് പെരുങ്കളിയാട്ടം 2027: വീഡിയോകൾ">
+<meta property="og:image" content="https://eramam-muchilot-videos.github.io/eramam-muchilot-videos/share.jpg">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;700&display=swap">
+<style>
+:root{--red:#B80F17;--deep:#7E070D;--gold:#FFD59A;--white:#FFF9F2;--gap:4px}
+*{box-sizing:border-box}
+html{background:var(--red);color:var(--white);font-family:"Anek Malayalam","Noto Sans Malayalam",system-ui,sans-serif;font-weight:500;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--white);outline-offset:-3px}
+
+header{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+header img{width:58px;height:58px;border-radius:50%;flex:none}
+h1{margin:0;font-size:clamp(1.4rem,6.2vw,2.3rem);font-weight:700;line-height:1.1}
+header p{margin:3px 0 0;font-size:.92rem;line-height:1.3;color:var(--gold)}
+
+/* The wall: rows of screens, edge to edge, each video in its own shape. */
+main{flex:1}
+.wall{display:flex;flex-direction:column;gap:var(--gap);padding:0 var(--gap)}
+.row{display:flex;gap:var(--gap);width:100%;margin:0 auto}
+.screen{position:relative;min-width:0;overflow:hidden;background:var(--deep);border-radius:3px;text-align:left;animation:on .5s both}
+@keyframes on{from{opacity:0;filter:brightness(2.4)}60%{opacity:1}to{opacity:1;filter:none}}
+.screen img,.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.screen video{opacity:0;transition:opacity .25s}
+.screen video.live{opacity:1}
+.name{position:absolute;inset:auto 0 0;padding:34px 10px 8px;background:linear-gradient(transparent,rgba(70,0,4,.82));font-size:.95rem;line-height:1.3;overflow-wrap:anywhere}
+.name:empty{display:none}
+.screen:active{opacity:.75}
+
+.note{padding:22vh 20px;text-align:center;font-size:1.15rem;line-height:1.6}
+.note[hidden]{display:none}
+footer{padding:22px 16px calc(24px + env(safe-area-inset-bottom));text-align:center}
+
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#000;color:var(--white)}
+dialog[open]{display:flex;flex-direction:column}
+.bar,.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--deep)}
+.bar{padding:env(safe-area-inset-top) 4px 0 14px}
+.nav{padding:0 4px env(safe-area-inset-bottom)}
+.bar h2{flex:1;min-width:0;margin:0;padding:8px 0;font-size:1rem;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.bar button,.nav button{min-height:50px;padding:0 14px;font-weight:700}
+.nav button:disabled{opacity:.35;cursor:default}
+.stage{flex:1;min-height:0}
+.stage>*{display:block;width:100%;height:100%;border:0;object-fit:contain}
+@media(min-width:760px){:root{--gap:6px}header{padding:18px 22px}header img{width:72px;height:72px}}
+@media(prefers-reduced-motion:reduce){.screen{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.webp" alt="" width="58" height="58">
+  <div>
+    <h1>പെരുങ്കളിയാട്ടം 2027</h1>
+    <p>എരമം ശ്രീ പുല്ലൂര് മുച്ചിലോട്ട് ഭഗവതി ക്ഷേത്രം</p>
+  </div>
+</header>
+<main>
+  <div class="wall" id="wall"></div>
+  <div class="note" id="note" role="status" hidden>വീഡിയോകൾ ഉടൻ ഇവിടെ കാണാം.</div>
+</main>
+<footer><a href="https://eramammuchilot.in/">ക്ഷേത്ര വെബ്സൈറ്റ് സന്ദർശിക്കുക</a></footer>
+
+<dialog id="player" aria-labelledby="ptitle">
+  <div class="bar"><h2 id="ptitle"></h2><button id="close">അടയ്ക്കുക</button></div>
+  <div class="stage" id="stage"></div>
+  <div class="nav"><button id="prev">മുമ്പത്തേത്</button><button id="next">അടുത്തത്</button></div>
+</dialog>
+
+<script>
+// sync.py writes the list here when it publishes, so the wall needs no second request to appear.
+let videos = /*VIDEOS*/[];
+
+const $ = (id) => document.getElementById(id);
+const drive = (v, path) => `https://drive.google.com/${path}${encodeURIComponent(v.id)}`;
+const title = (v) => v.name || 'വീഡിയോ ' + (videos.indexOf(v) + 1);
+const still = (v) => v.clip ? `media/${v.id}.jpg` : drive(v, 'thumbnail?sz=w640&id=');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+
+/* Clips load and play only while their screen is in view. */
+const inView = new IntersectionObserver((entries) => {
+  for (const { target: clip, isIntersecting } of entries) {
+    if (!isIntersecting) { clip.pause(); continue; }
+    if (!clip.src) clip.src = clip.dataset.src;
+    clip.play().catch(() => {});   // battery saver can refuse: the still picture stays
+  }
+}, { threshold: 0.25 });
+
+function screenFor(v, i) {
+  const b = document.createElement('button');
+  b.className = 'screen';
+  b.style.flex = `${v.w / v.h} 1 0`;
+  b.style.animationDelay = Math.min(i, 10) * 60 + 'ms';
+  b.setAttribute('aria-label', title(v) + ' കാണുക');
+  const img = new Image();
+  img.alt = ''; img.decoding = 'async'; img.loading = i < 6 ? 'eager' : 'lazy';
+  img.onerror = () => img.remove();
+  img.src = still(v);
+  b.append(img);
+  if (v.clip && !calm) {
+    const clip = document.createElement('video');
+    clip.muted = clip.loop = clip.playsInline = true;
+    clip.preload = 'none'; clip.tabIndex = -1; clip.dataset.src = `media/${v.id}-clip.mp4`;
+    clip.onplaying = () => clip.classList.add('live');
+    b.append(clip);
+    inView.observe(clip);
+  }
+  const name = document.createElement('span');
+  name.className = 'name'; name.textContent = v.name;
+  b.append(name);
+  b.onclick = () => { history.pushState({ player: 1 }, ''); show(videos.indexOf(v)); };
+  return b;
+}
+
+/* Fill each row until it is wide enough for its height; every row then spans the wall exactly. */
+function build() {
+  const wide = innerWidth < 760 ? 1.1 : Math.max(2.2, innerWidth / (innerHeight * 0.5));
+  const rows = [];
+  let row = { shape: 0, items: [] };
+  for (const v of videos) {
+    row.items.push(v); row.shape += v.w / v.h;
+    if (row.shape >= wide) { rows.push(row); row = { shape: 0, items: [] }; }
+  }
+  if (row.items.length) {
+    const last = rows[rows.length - 1];
+    if (last && row.shape < wide * 0.6) { last.items.push(...row.items); last.shape += row.shape; }
+    else rows.push(row);
+  }
+  inView.disconnect();
+  let i = 0;
+  $('wall').replaceChildren(...rows.map((r) => {
+    const div = document.createElement('div');
+    div.className = 'row';
+    div.style.aspectRatio = r.shape;
+    div.style.maxWidth = `calc(${r.shape} * 82svh)`;
+    div.append(...r.items.map((v) => screenFor(v, i++)));
+    return div;
+  }));
+  $('note').hidden = videos.length > 0;
+}
+
+let at = 0;
+function show(i) {
+  at = i;
+  const v = videos[i];
+  let el;
+  if (v.full) {
+    el = document.createElement('video');
+    el.controls = el.autoplay = el.playsInline = true;
+    el.poster = still(v); el.src = `media/${v.id}.mp4`;
+    el.onended = () => { if (at < videos.length - 1) show(at + 1); };
+  } else {
+    el = document.createElement('iframe');
+    el.src = drive(v, 'file/d/') + '/preview'; el.allow = 'autoplay; fullscreen'; el.allowFullscreen = true; el.title = title(v);
+  }
+  $('ptitle').textContent = title(v);
+  $('stage').replaceChildren(el);
+  $('prev').disabled = i === 0; $('next').disabled = i === videos.length - 1;
+  if (!$('player').open) $('player').showModal();
+  document.querySelectorAll('.screen video').forEach((c) => c.pause());
+}
+
+// The phone's back button closes the video and returns to the wall.
+addEventListener('popstate', () => {
+  $('stage').replaceChildren();
+  if ($('player').open) $('player').close();
+  document.querySelectorAll('.screen video').forEach((c) => { inView.unobserve(c); inView.observe(c); });
+});
+$('close').onclick = () => history.back();
+$('player').addEventListener('cancel', (e) => { e.preventDefault(); history.back(); });
+$('prev').onclick = () => show(at - 1);
+$('next').onclick = () => show(at + 1);
+
+/* A wall left open picks up new videos by itself. */
+async function refresh() {
+  if (document.hidden || $('player').open) return;
+  try {
+    const res = await fetch('videos.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const fresh = await res.json();
+    if (JSON.stringify(fresh) !== JSON.stringify(videos)) { videos = fresh; build(); }
+  } catch { /* offline: keep what is on the wall */ }
+}
+setInterval(refresh, 120000);
+
+let width = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; build(); } });
+if (history.state && history.state.player) history.replaceState(null, '');
+build();
+refresh();
+</script>
+</body>
+</html>
