@@ -1,0 +1,52 @@
+name: Update video wall
+
+# Looks in the Google Drive folder every 10 minutes and publishes the wall again when a video
+# was added, renamed or removed. "Run workflow" on the Actions page does it at once.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '4-59/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: wall
+
+jobs:
+  wall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: media
+          key: media-${{ github.run_id }}
+          restore-keys: media-
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - id: sync
+        run: python3 sync.py
+        env:
+          FOLDER: 1hx_0tiCUIgxNcpuLgc2B7dQgC8YJoXa5
+          SITE: https://eramam-muchilot-videos.github.io/eramam-muchilot-videos/
+          ALWAYS: ${{ github.event_name != 'schedule' }}
+      - if: steps.sync.outputs.changed == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: media
+          key: media-${{ github.run_id }}
+      - if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+      - if: steps.sync.outputs.changed == 'true'
+        id: deploy
+        uses: actions/deploy-pages@v5
