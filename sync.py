@@ -1,60 +1,86 @@
-"""Builds the video wall from a public Google Drive folder.
-
+"""Builds the video walls from a public Google Drive folder and the folders inside it.
+ 
 For each video in the folder it makes three small files, so the wall opens fast on phones:
 a still picture, a short silent clip that plays on the wall, and a 720p copy to watch.
 Finished files stay in media/ (kept between runs), so only new videos take time.
 The result goes to public/, which the workflow publishes.
 """
-import html, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import html, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.request
 from pathlib import Path
-
+ 
 FOLDER = os.environ['FOLDER']
 SITE = os.environ.get('SITE', '')
 ALWAYS = os.environ.get('ALWAYS') == 'true'
 MEDIA, PUBLIC = Path('media'), Path('public')
 LONGEST = 15 * 60          # seconds; longer videos are played from Google Drive instead
 ROOM = 900 * 1024 * 1024   # GitHub Pages allows 1 GB for the whole site
-
-
+ 
+# PRINTED IN THE SOUVENIR BOOK: never change or remove an address (the part on the left).
+# Each one has a page for ever, even while its Drive folder is empty or missing.
+# On the right is the folder's name in Google Drive, which is also the page's heading.
+SECTIONS = {
+    'udayasthamanam': 'ഉദയസ്തമാനം',
+    'bhagavathi': 'എരമം ശ്രീ പുല്ലൂര് മുച്ചിലോട്ട് ഭഗവതി',
+    'karthika-pooram': 'കാർത്തിക പൂരം',
+    'nattezhunnallath': 'നാട്ടെഴുന്നള്ളത്ത്',
+    'day-1': 'പെരുങ്കളിയാട്ടം ഒന്നാം ദിവസം',
+    'day-2': 'പെരുങ്കളിയാട്ടം രണ്ടാം ദിവസം',
+    'day-3': 'പെരുങ്കളിയാട്ടം മൂന്നാം ദിവസം',
+    'day-4': 'പെരുങ്കളിയാട്ടം നാലാം ദിവസം',
+    'vadakke-vathil': 'വടക്കേ വാതിൽ',
+}
+ 
+ 
 def get(url):
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
     return urllib.request.urlopen(req, timeout=60)
-
-
+ 
+ 
 def caption(name):
     """The file's name without its ending. Names given by phones and WhatsApp say nothing, so they are left out."""
     n = re.sub(r'\.[a-z0-9]{2,4}$', '', name, flags=re.I).replace('_', ' ').strip()
     auto = r'(vid|img|mov|pxl|dji|gopr|mvi|dsc|whatsapp video|video|screen ?record\w*|\d)[\s\d\-.:()at]*(wa\d+|[ap]m|~\d+)?[\s\d()]*'
     return '' if re.fullmatch(auto, n, flags=re.I) else n
-
-
-def folder():
-    page = get(f'https://drive.google.com/embeddedfolderview?id={FOLDER}').read().decode()
+ 
+ 
+def plain(name):
+    """A folder's name for comparing: Malayalam can be typed in more than one way that looks the same."""
+    n = unicodedata.normalize('NFC', name)
+    for old, new in {'ണ്': 'ൺ', 'ന്': 'ൻ', 'ര്': 'ർ', 'ല്': 'ൽ', 'ള്': 'ൾ'}.items():
+        n = n.replace(old + '\u200d', new)
+    return re.sub(r'[\s\u200b-\u200d.\-_]', '', n).lower()
+ 
+ 
+def folder(fid):
+    """The videos and the folders in a Drive folder, each as [(id, name)]."""
+    page = get(f'https://drive.google.com/embeddedfolderview?id={fid}').read().decode()
     if 'flip-entries' not in page:
-        sys.exit('Could not read the Drive folder. Is it shared as "Anyone with the link"?')
+        raise RuntimeError('Could not read the Drive folder. Is it shared as "Anyone with the link"?')
     found = re.findall(r'id="entry-([\w-]+)".*?/type/([\w./+-]+)".*?flip-entry-title">(.*?)</div>', page, flags=re.S)
-    return [(i, html.unescape(name)) for i, kind, name in found if kind.startswith('video/')]
-
-
+    pick = lambda kind: [(i, html.unescape(n)) for i, k, n in found if k.startswith(kind)]
+    return pick('video/'), pick('application/vnd.google-apps.folder')
+ 
+ 
 def published():
+    """What the last run published: {address: {'folder': id, 'videos': [...]}}."""
     try:
-        return json.load(get(f'{SITE}videos.json?t={int(time.time())}'))
+        return json.load(get(f'{SITE}state.json?t={int(time.time())}'))
     except Exception:
-        return []
-
-
+        return {}
+ 
+ 
 def ffmpeg(*args):
     subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-y', *map(str, args)], check=True)
-
-
+ 
+ 
 def probe(path):
     out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
                           'stream=width,height:format=duration', '-of', 'json', str(path)],
                          check=True, capture_output=True, text=True).stdout
     d = json.loads(out)
     return d['streams'][0]['width'], d['streams'][0]['height'], float(d['format']['duration'])
-
-
+ 
+ 
 def prepare(vid):
     """Makes the files for one video and returns its {w, h, full}. Quick when they exist already."""
     info = MEDIA / f'{vid}.json'
@@ -84,54 +110,93 @@ def prepare(vid):
     result = {'w': w, 'h': h, 'full': has_full}
     info.write_text(json.dumps(result))
     return result
-
-
-def main():
-    MEDIA.mkdir(exist_ok=True)
-    before = published()
-    since = {v['id']: v['added'] for v in before}
-    listed = folder()
+ 
+ 
+def wall(listed, since):
     videos, now = [], int(time.time())
     for vid, name in listed:
-        print('Video:', name, flush=True)
+        print('  video:', name, flush=True)
         entry = {'id': vid, 'name': caption(name), 'added': since.get(vid, now), 'w': 16, 'h': 9, 'clip': False, 'full': False}
         try:
             entry.update(prepare(vid), clip=True)
         except Exception as e:   # one bad file must not stop the others; it is tried again next time
-            print('  not ready:', e, flush=True)
+            print('    not ready:', e, flush=True)
         videos.append(entry)
-    videos.sort(key=lambda v: -v['added'])   # newest first
-
-    for old in MEDIA.iterdir():              # videos taken out of the folder
-        if not any(old.name.startswith(v['id']) for v in videos):
+    return sorted(videos, key=lambda v: -v['added'])   # newest first
+ 
+ 
+def main():
+    MEDIA.mkdir(exist_ok=True)
+    before = published()
+    since = {v['id']: v['added'] for s in before.values() for v in s['videos']}
+ 
+    listed, inside = folder(FOLDER)          # if this fails the run stops and the site stays as it is
+    print('Main wall', flush=True)
+    state = {'': {'folder': FOLDER, 'videos': wall(listed, since)}}
+    named = {plain(name): fid for fid, name in inside}
+    for address, name in SECTIONS.items():
+        last = before.get(address, {'folder': None, 'videos': []})
+        fid = named.get(plain(name)) or last['folder']   # a renamed folder is still found by its id
+        print(address, '' if fid else '(no Drive folder yet)', flush=True)
+        try:
+            state[address] = {'folder': fid, 'videos': wall(folder(fid)[0], since) if fid else []}
+        except Exception as e:               # a folder that cannot be read now keeps its last videos
+            print('  kept as it was:', e, flush=True)
+            state[address] = last
+    known = {plain(n) for n in SECTIONS.values()} | {plain(n) for f, n in inside if f in [s['folder'] for s in state.values()]}
+    for fid, name in inside:
+        if plain(name) not in known:
+            print('Folder without a page:', name)
+ 
+    every = {v['id'] for s in state.values() for v in s['videos']}
+    for old in MEDIA.iterdir():              # videos taken out of the folders
+        if not any(old.name.startswith(vid) for vid in every):
             old.unlink()
-
+ 
     shutil.rmtree(PUBLIC, ignore_errors=True)
     (PUBLIC / 'media').mkdir(parents=True)
     used = 0
-    for v in videos:
-        for f in ([f"{v['id']}.jpg", f"{v['id']}-clip.mp4"] if v['clip'] else []):
-            shutil.copy(MEDIA / f, PUBLIC / 'media'); used += (MEDIA / f).stat().st_size
-    for v in videos:
-        if v['full']:
-            f = MEDIA / f"{v['id']}.mp4"
-            if used + f.stat().st_size > ROOM:
-                v['full'] = False            # no room left: plays from Google Drive
-            else:
-                shutil.copy(f, PUBLIC / 'media'); used += f.stat().st_size
-
-    data = json.dumps(videos, ensure_ascii=False).replace('<', '\\u003c')
-    (PUBLIC / 'videos.json').write_text(data)
-    page = Path('index.html').read_text()
-    (PUBLIC / 'index.html').write_text(page.replace('/*VIDEOS*/[]', data, 1))
+ 
+    def add(name):
+        nonlocal used
+        if (PUBLIC / 'media' / name).exists():
+            return True
+        size = (MEDIA / name).stat().st_size
+        if used + size > ROOM:
+            return False
+        shutil.copy(MEDIA / name, PUBLIC / 'media')
+        used += size
+        return True
+ 
+    entries = sorted((v for s in state.values() for v in s['videos']), key=lambda v: -v['added'])
+    for v in entries:
+        v['clip'] = (MEDIA / f"{v['id']}-clip.mp4").exists() and add(f"{v['id']}.jpg") and add(f"{v['id']}-clip.mp4")
+    for v in entries:                        # without room left, a video plays from Google Drive
+        v['full'] = (MEDIA / f"{v['id']}.mp4").exists() and add(f"{v['id']}.mp4")
+ 
+    dump = lambda x: json.dumps(x, ensure_ascii=False).replace('<', '\\u003c')
+    (PUBLIC / 'state.json').write_text(dump(state))
+    links = [{'to': a, 'name': n} for a, n in SECTIONS.items() if state[a]['videos']]
+    template = Path('index.html').read_text()
+    for address, s in state.items():
+        page = template.replace('/*VIDEOS*/[]', dump(s['videos']), 1)
+        if address:
+            page = page.replace('<base href="./">', '<base href="../">', 1).replace("/*ADDRESS*/''", f"'{address}'", 1)
+            page = page.replace('പെരുങ്കളിയാട്ടം വീഡിയോകൾ</span>', html.escape(SECTIONS[address]) + '</span>', 1)
+            page = page.replace('<title>വീഡിയോകൾ', '<title>' + html.escape(SECTIONS[address]), 1)
+        else:
+            page = page.replace('/*LINKS*/[]', dump(links), 1)
+        (PUBLIC / address).mkdir(exist_ok=True)
+        (PUBLIC / address / 'index.html').write_text(page)
     for f in ('logo.webp', 'icon.png', 'share.jpg'):
         shutil.copy(f, PUBLIC)
-
-    changed = ALWAYS or videos != before
-    print(f'{len(videos)} videos, {used / 1e6:.1f} MB,', 'publishing' if changed else 'nothing new')
+ 
+    changed = ALWAYS or state != before
+    print(f'{len(every)} videos, {used / 1e6:.1f} MB,', 'publishing' if changed else 'nothing new')
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
             f.write(f'changed={str(changed).lower()}\n')
-
-
+ 
+ 
 main()
+ 
