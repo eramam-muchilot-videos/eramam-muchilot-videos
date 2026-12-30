@@ -2,73 +2,125 @@
 <html lang="ml">
 <head>
 <meta charset="utf-8">
+<base href="./">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>വീഡിയോകൾ | എരമം മുച്ചിലോട്ട് പെരുങ്കളിയാട്ടം 2027</title>
 <meta name="description" content="Perumgaliyattam 2027 videos from Eramam Muchilot Bhagavathi Kshethram.">
-<meta name="theme-color" content="#B80F17">
+<meta name="theme-color" content="#160D0B">
 <meta property="og:title" content="എരമം മുച്ചിലോട്ട് പെരുങ്കളിയാട്ടം 2027: വീഡിയോകൾ">
 <meta property="og:image" content="https://eramam-muchilot-videos.github.io/eramam-muchilot-videos/share.jpg">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@400;600;700&family=Marcellus&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
 <style>
-:root{--red:#B80F17;--deep:#7E070D;--gold:#FFD59A;--white:#FFF9F2;--gap:4px}
+/* The look of eramammuchilot.in: its dark theme, chuttu band, glass cards and gallery wall. */
+:root{color-scheme:dark;
+  --vermilion:#E4574B;--maroon:#4A0A0D;--gold:#D9A447;--gold-light:#FFD59A;--cream:#FFF7EC;--ink:#F2E6DB;--ground:#160D0B;
+  --band-dark:#0E0807;--band-light:#F2E6DB;
+  --f-display:"Marcellus","Anek Malayalam",Georgia,serif;
+  --f-ml:"Anek Malayalam","Noto Sans Malayalam","Plus Jakarta Sans",sans-serif;
+  --f-body:"Plus Jakarta Sans","Anek Malayalam",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --edge:10px;--card:26px;--tile:22px;--gap:10px}
 *{box-sizing:border-box}
-html{background:var(--red);color:var(--white);font-family:"Anek Malayalam","Noto Sans Malayalam",system-ui,sans-serif;font-weight:500;-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100svh;display:flex;flex-direction:column}
+html{background:var(--ground);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;color:var(--ink);font-family:var(--f-body);line-height:1.5;
+  background:radial-gradient(ellipse at 0 20%,rgba(192,138,46,.16),transparent 48%),radial-gradient(ellipse at 100% 48%,rgba(163,22,27,.1),transparent 45%),radial-gradient(ellipse at 15% 90%,rgba(192,138,46,.14),transparent 45%),var(--ground);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-a{color:inherit}
-:focus-visible{outline:3px solid var(--white);outline-offset:-3px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.ml{font-family:var(--f-ml)}
 
-header{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
-header img{width:58px;height:58px;border-radius:50%;flex:none}
-h1{margin:0;font-size:clamp(1.4rem,6.2vw,2.3rem);font-weight:700;line-height:1.1}
-header p{margin:3px 0 0;font-size:.92rem;line-height:1.3;color:var(--gold)}
+.brand{display:flex;align-items:center;gap:10px;margin:12px calc(var(--edge) + 6px) 0;color:var(--cream);text-decoration:none;line-height:1.2}
+.brand img{width:42px;height:42px;border-radius:50%;box-shadow:0 0 0 1px #ffd59a90,0 3px 12px #0003;flex:none}
+.brand b{display:block;font-size:1.08rem;color:var(--gold-light)}
+.brand small{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
 
-/* The wall: rows of screens, edge to edge, each video in its own shape. */
+.hero{margin:12px var(--edge) 0;padding:18px 20px 20px;border-radius:var(--card);border:1px solid #ffd59a50;color:var(--cream);
+  background:radial-gradient(ellipse at top right,#a3161b70,transparent 65%),var(--maroon);box-shadow:0 20px 55px #4a0a0d20,inset 0 1px 0 #fff7ec30}
+h1{margin:0;font-weight:400;line-height:1.1}
+h1 .ml{display:block;font-size:clamp(1.9rem,8.4vw,3.4rem);font-weight:700;color:var(--gold-light);text-shadow:0 2px 24px rgba(0,0,0,.35)}
+h1 .en{display:block;margin-top:5px;font-family:var(--f-display);font-size:clamp(1.15rem,4.6vw,1.7rem);letter-spacing:.02em}
+
+/* chuttu band: red, black-white stripes and diamonds, from the Bhagavathi's costume */
+.band{height:22px;margin:14px var(--edge);border-radius:6px;opacity:.9;background:
+  conic-gradient(from 45deg,var(--vermilion) 0 90deg,transparent 0 180deg,var(--band-dark) 0 270deg,transparent 0) 0 8px/14px 8px repeat-x,
+  repeating-linear-gradient(90deg,var(--band-dark) 0 3px,var(--band-light) 0 6px) 0 0/100% 5px no-repeat,
+  linear-gradient(var(--vermilion),var(--vermilion)) 0 19px/100% 3px no-repeat,
+  var(--band-light)}
+
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 var(--edge) 14px}
+.chips:empty{display:none}
+.chips a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #ffd59a40;background:#fff7ec0d;color:var(--cream);font-weight:600;font-size:.92rem;text-decoration:none}
+@media(min-width:760px){.chips{flex-wrap:wrap}}
+
+/* The wall: rows of screens, each video in its own shape. */
 main{flex:1}
-.wall{display:flex;flex-direction:column;gap:var(--gap);padding:0 var(--gap)}
+.wall{display:flex;flex-direction:column;gap:var(--gap);padding:0 var(--edge)}
 .row{display:flex;gap:var(--gap);width:100%;margin:0 auto}
-.screen{position:relative;min-width:0;overflow:hidden;background:var(--deep);border-radius:3px;text-align:left;animation:on .5s both}
-@keyframes on{from{opacity:0;filter:brightness(2.4)}60%{opacity:1}to{opacity:1;filter:none}}
+.screen{position:relative;min-width:0;overflow:hidden;isolation:isolate;border-radius:var(--tile);background:var(--maroon);text-align:left;color:var(--cream);
+  box-shadow:0 14px 34px rgba(0,0,0,.28);animation:on .5s both}
+.screen::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,213,154,.35)}
+@keyframes on{from{opacity:0;filter:brightness(2)}60%{opacity:1}to{opacity:1;filter:none}}
 .screen img,.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .screen video{opacity:0;transition:opacity .25s}
 .screen video.live{opacity:1}
-.name{position:absolute;inset:auto 0 0;padding:34px 10px 8px;background:linear-gradient(transparent,rgba(70,0,4,.82));font-size:.95rem;line-height:1.3;overflow-wrap:anywhere}
+.name{position:absolute;z-index:1;inset:auto 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(40,6,8,.82));font-size:.92rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .name:empty{display:none}
-.screen:active{opacity:.75}
+.screen:active{opacity:.8}
+@media(hover:hover){.screen:hover::after{box-shadow:inset 0 0 0 2px rgba(255,213,154,.85)}}
 
-.note{padding:22vh 20px;text-align:center;font-size:1.15rem;line-height:1.6}
+.note{padding:16vh 20px;text-align:center;font-size:1.15rem}
 .note[hidden]{display:none}
-footer{padding:22px 16px calc(24px + env(safe-area-inset-bottom));text-align:center}
 
-dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#000;color:var(--white)}
+footer{margin:0 var(--edge) var(--edge);padding:24px 20px;border-radius:var(--card);border:1px solid #ffd59a40;color:var(--cream);
+  background:radial-gradient(ellipse at top right,#a3161b70,transparent 65%),var(--maroon);box-shadow:inset 0 1px 0 #fff7ec30;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px}
+footer .brand{margin:0}
+footer .brand img{width:52px;height:52px}
+footer .brand b{color:var(--cream);line-height:1.3}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:999px;font-weight:700;text-decoration:none;
+  color:#4A0A0D;background:linear-gradient(135deg,#ffe7c4,#f3bd72);border:1px solid #fff0d299;box-shadow:inset 0 1px 0 #ffffff55,0 5px 14px #4a0a0d12}
+footer .btn{flex:1 1 auto;max-width:360px}
+
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#0b0505;color:var(--cream)}
 dialog[open]{display:flex;flex-direction:column}
-.bar,.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--deep)}
-.bar{padding:env(safe-area-inset-top) 4px 0 14px}
-.nav{padding:0 4px env(safe-area-inset-bottom)}
-.bar h2{flex:1;min-width:0;margin:0;padding:8px 0;font-size:1rem;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
-.bar button,.nav button{min-height:50px;padding:0 14px;font-weight:700}
+.bar,.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--maroon)}
+.bar{padding:calc(8px + env(safe-area-inset-top)) 10px 8px 16px;border-bottom:1px solid #ffd59a40}
+.nav{padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #ffd59a40}
+.bar h2{flex:1;min-width:0;margin:0;font-size:1rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere;color:var(--gold-light)}
+.bar button,.nav button{min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;background:#fff7ec10;border:1px solid #fff7ec55}
 .nav button:disabled{opacity:.35;cursor:default}
 .stage{flex:1;min-height:0}
 .stage>*{display:block;width:100%;height:100%;border:0;object-fit:contain}
-@media(min-width:760px){:root{--gap:6px}header{padding:18px 22px}header img{width:72px;height:72px}}
+
+@media(min-width:760px){
+  :root{--edge:16px;--gap:16px;--tile:28px;--card:36px}
+  .hero{padding:28px 36px 30px}
+  .band{margin-block:20px}
+  footer{padding:28px 36px}footer .btn{flex:none}
+}
 @media(prefers-reduced-motion:reduce){.screen{animation:none}}
 </style>
 </head>
 <body>
-<header>
-  <img src="logo.webp" alt="" width="58" height="58">
-  <div>
-    <h1>പെരുങ്കളിയാട്ടം 2027</h1>
-    <p>എരമം ശ്രീ പുല്ലൂര് മുച്ചിലോട്ട് ഭഗവതി ക്ഷേത്രം</p>
-  </div>
+<a class="brand" href="https://eramammuchilot.in/">
+  <img src="logo.webp" alt="" width="42" height="42">
+  <span><b class="ml">എരമം ശ്രീ പുല്ലൂര് മുച്ചിലോട്ട്</b><small>Muchilottu Bhagavathi Kshethram</small></span>
+</a>
+<header class="hero">
+  <h1><span class="ml">പെരുങ്കളിയാട്ടം വീഡിയോകൾ</span><span class="en">Perumgaliyattam 2027</span></h1>
 </header>
+<div class="band" aria-hidden="true"></div>
 <main>
+  <nav class="chips ml" id="chips" aria-label="മറ്റു വീഡിയോകൾ"></nav>
   <div class="wall" id="wall"></div>
   <div class="note" id="note" role="status" hidden>വീഡിയോകൾ ഉടൻ ഇവിടെ കാണാം.</div>
 </main>
-<footer><a href="https://eramammuchilot.in/">ക്ഷേത്ര വെബ്സൈറ്റ് സന്ദർശിക്കുക</a></footer>
+<div class="band" aria-hidden="true"></div>
+<footer>
+  <div class="brand"><img src="logo.webp" alt="" width="52" height="52"><b class="ml">എരമം ശ്രീ പുല്ലൂര് മുച്ചിലോട്ട് ഭഗവതി ക്ഷേത്രം</b></div>
+  <a class="btn ml" href="https://eramammuchilot.in/">ക്ഷേത്ര വെബ്സൈറ്റ്</a>
+</footer>
 
 <dialog id="player" aria-labelledby="ptitle">
   <div class="bar"><h2 id="ptitle"></h2><button id="close">അടയ്ക്കുക</button></div>
@@ -79,6 +131,8 @@ dialog[open]{display:flex;flex-direction:column}
 <script>
 // sync.py writes the list here when it publishes, so the wall needs no second request to appear.
 let videos = /*VIDEOS*/[];
+const address = /*ADDRESS*/'';   // which wall this is: '' is the main one
+const links = /*LINKS*/[];       // the other walls that have videos
 
 const $ = (id) => document.getElementById(id);
 const drive = (v, path) => `https://drive.google.com/${path}${encodeURIComponent(v.id)}`;
@@ -184,13 +238,19 @@ $('next').onclick = () => show(at + 1);
 async function refresh() {
   if (document.hidden || $('player').open) return;
   try {
-    const res = await fetch('videos.json', { cache: 'no-cache' });
+    const res = await fetch('state.json', { cache: 'no-cache' });
     if (!res.ok) return;
-    const fresh = await res.json();
+    const fresh = (await res.json())[address].videos;
     if (JSON.stringify(fresh) !== JSON.stringify(videos)) { videos = fresh; build(); }
   } catch { /* offline: keep what is on the wall */ }
 }
 setInterval(refresh, 120000);
+
+for (const l of address ? [{ to: './', name: 'എല്ലാ വീഡിയോകളും' }] : links) {
+  const a = document.createElement('a');
+  a.href = address ? l.to : l.to + '/'; a.textContent = l.name;
+  $('chips').append(a);
+}
 
 let width = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; build(); } });
