@@ -142,10 +142,13 @@ dialog[open]{display:flex;flex-direction:column}
 </dialog>
 
 <script>
-// sync.py writes the list here when it publishes, so the wall needs no second request to appear.
-let videos = /*VIDEOS*/[];
+// sync.py writes the lists here when it publishes, so the wall needs no second request to appear.
+let published = /*VIDEOS*/[];
+let videos = published;
 const address = /*ADDRESS*/'';   // which wall this is: '' is the main one
 const links = /*LINKS*/[];       // the other walls that have videos
+const live = /*LIVE*/null;       // {key, folders}: lets the page ask Google Drive itself, so a new video shows at once
+let inDrive = null;              // what Drive answered last
 
 const $ = (id) => document.getElementById(id);
 const drive = (v, path) => `https://drive.google.com/${path}${encodeURIComponent(v.id)}`;
@@ -170,7 +173,12 @@ function screenFor(v, i) {
   b.setAttribute('aria-label', title(v) + ' കാണുക');
   const img = new Image();
   img.alt = ''; img.decoding = 'async'; img.loading = i < 6 ? 'eager' : 'lazy';
-  img.onerror = () => img.remove();
+  let tries = 0;
+  img.onerror = () => {   // Drive needs a moment to make the picture of a new video
+    img.style.visibility = 'hidden';
+    if (!v.clip && tries++ < 8) setTimeout(() => { if (img.isConnected) img.src = still(v) + '&t=' + tries; }, 15000);
+  };
+  img.onload = () => { img.style.visibility = ''; };
   img.src = still(v);
   b.append(img);
   if (v.clip && !calm) {
@@ -259,6 +267,12 @@ function build() {
   pager();
 }
 
+function drivePlayer(v) {
+  const el = document.createElement('iframe');
+  el.src = drive(v, 'file/d/') + '/preview'; el.allow = 'autoplay; fullscreen'; el.allowFullscreen = true; el.title = title(v);
+  return el;
+}
+
 let at = 0;
 function show(i) {
   at = i;
@@ -269,10 +283,15 @@ function show(i) {
     el.controls = el.autoplay = el.playsInline = true;
     el.poster = still(v); el.src = `media/${v.id}.mp4`;
     el.onended = () => { if (at < videos.length - 1) show(at + 1); };
-  } else {
-    el = document.createElement('iframe');
-    el.src = drive(v, 'file/d/') + '/preview'; el.allow = 'autoplay; fullscreen'; el.allowFullscreen = true; el.title = title(v);
-  }
+  } else if (v.fresh) {   // just uploaded: Drive's own player is not ready for it yet, the file is
+    el = document.createElement('video');
+    el.controls = el.autoplay = el.playsInline = true;
+    el.src = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(v.id)}?alt=media&key=${live.key}`;
+    const other = () => { if (el.isConnected) el.replaceWith(drivePlayer(v)); };
+    el.onerror = other;
+    el.onloadedmetadata = () => { if (!el.videoWidth) other(); };   // a format this phone cannot show
+    el.onended = () => { if (at < videos.length - 1) show(at + 1); };
+  } else el = drivePlayer(v);
   $('ptitle').textContent = title(v);
   $('stage').replaceChildren(el);
   $('prev').disabled = i === 0; $('next').disabled = i === videos.length - 1;
@@ -301,11 +320,54 @@ async function refresh() {
   try {
     const res = await fetch('state.json', { cache: 'no-cache' });
     if (!res.ok) return;
-    const fresh = (await res.json())[address].videos;
-    if (JSON.stringify(fresh) !== JSON.stringify(videos)) { videos = fresh; build(); }
+    published = (await res.json())[address].videos;
+    merge();
   } catch { /* offline: keep what is on the wall */ }
 }
 setInterval(refresh, 120000);
+
+/* The same rule as caption() in sync.py: names given by phones and WhatsApp say nothing. */
+function caption(name) {
+  const n = name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_/g, ' ').trim();
+  return /^(vid|img|mov|pxl|dji|gopr|mvi|dsc|whatsapp video|video|screen ?record\w*|\d)[\s\d\-.:()at]*(wa\d+|[ap]m|~\d+)?[\s\d()]*$/i.test(n) ? '' : n;
+}
+
+/* What is in Drive right now, with the fast copies where they exist. */
+function merge() {
+  let now = published;
+  if (inDrive) {
+    const ready = new Map(published.map((v) => [v.id, v]));
+    now = [...inDrive.values()].map((f) => ready.get(f.id) || {
+      id: f.id, name: caption(f.name), added: Date.parse(f.createdTime) / 1000,
+      w: +f.videoMediaMetadata?.width || 16, h: +f.videoMediaMetadata?.height || 9, clip: false, full: false, fresh: true,
+    }).sort((a, b) => b.added - a.added);
+  }
+  if ($('player').open || JSON.stringify(now) === JSON.stringify(videos)) return;
+  videos = now; build();
+}
+
+async function askDrive() {
+  if (!live || document.hidden || $('player').open) return;
+  try {
+    const found = new Map();
+    let next = '';
+    do {
+      const q = `(${live.folders.map((f) => `'${f}' in parents`).join(' or ')}) and mimeType contains 'video/' and trashed = false`;
+      const ask = new URLSearchParams({ q, key: live.key, pageSize: 1000, fields: 'nextPageToken,files(id,name,createdTime,videoMediaMetadata(width,height))' });
+      if (next) ask.set('pageToken', next);
+      const res = await fetch('https://www.googleapis.com/drive/v3/files?' + ask);
+      if (!res.ok) return;   // the published wall stays
+      const page = await res.json();
+      for (const f of page.files) found.set(f.id, f);
+      next = page.nextPageToken;
+    } while (next);
+    inDrive = found; merge();
+  } catch { /* offline, or Google is busy: the published wall stays */ }
+}
+if (live) {
+  setInterval(askDrive, 30000);
+  document.addEventListener('visibilitychange', askDrive);
+}
 
 for (const l of address ? [{ to: './', name: 'എല്ലാ വീഡിയോകളും' }] : links) {
   const a = document.createElement('a');
@@ -318,6 +380,7 @@ addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidt
 if (history.state && history.state.player) history.replaceState(null, '');
 build();
 refresh();
+askDrive();
 </script>
 </body>
 </html>

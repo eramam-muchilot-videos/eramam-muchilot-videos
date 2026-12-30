@@ -10,6 +10,7 @@ from pathlib import Path
 
 FOLDER = os.environ['FOLDER']
 SITE = os.environ.get('SITE', '')
+KEY = os.environ.get('DRIVE_KEY', '').strip()   # optional; the pages then show new videos at once
 ALWAYS = os.environ.get('ALWAYS') == 'true'
 MEDIA, PUBLIC = Path('media'), Path('public')
 LONGEST = 15 * 60          # seconds; longer videos are played from Google Drive instead
@@ -196,6 +197,9 @@ def main():
     template = Path('index.html').read_text()
     for address, s in state.items():
         page = template.replace('/*VIDEOS*/[]', dump(s['videos']), 1)
+        look = [s['folder']] if address else [x['folder'] for x in state.values()]
+        if re.fullmatch(r'[\w-]{30,60}', KEY) and any(look):
+            page = page.replace('/*LIVE*/null', dump({'key': KEY, 'folders': [f for f in look if f]}), 1)
         if address:
             page = page.replace('<base href="./">', '<base href="../">', 1).replace("/*ADDRESS*/''", f"'{address}'", 1)
             page = page.replace('പെരുങ്കളിയാട്ടം വീഡിയോകൾ</span>', html.escape(SECTIONS[address]) + '</span>', 1)
@@ -208,6 +212,7 @@ def main():
         shutil.copy(f, PUBLIC)
 
     changed = ALWAYS or state != before
+    print('Google key:', 'in use' if re.fullmatch(r'[\w-]{30,60}', KEY) else 'looks wrong, not used' if KEY else 'none')
     print(f'{len(every)} videos, {used / 1e6:.1f} MB,', 'publishing' if changed else 'nothing new')
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
