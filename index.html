@@ -69,6 +69,18 @@ main{flex:1}
 .screen:active{opacity:.8}
 @media(hover:hover){.screen:hover::after{box-shadow:inset 0 0 0 2px rgba(255,213,154,.85)}}
 
+.pager{display:flex;justify-content:center;align-items:center;gap:8px;padding:26px var(--edge) 10px}
+.pager[hidden]{display:none}
+.pager button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid #ffd59a55;background:#fff7ec0d;color:var(--gold-light);font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .2s}
+.pager button[aria-current]{position:relative;width:52px;height:52px;margin:0 12px;color:#4A0A0D;font-size:1.1rem;border:0;background:linear-gradient(135deg,#ffe7c4,#f3bd72);box-shadow:0 0 0 3px var(--ground),0 0 0 5px var(--gold)}
+/* the open page wears the round mudi's ring of red and white */
+.pager button[aria-current]::before{content:"";position:absolute;inset:-11px;border-radius:50%;background:repeating-conic-gradient(var(--vermilion) 0 7.5deg,var(--band-light) 0 15deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px))}
+.pager button:disabled{opacity:.3;cursor:default}
+.pager svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pager i{color:var(--gold);font-style:normal;width:14px;text-align:center}
+@media(hover:hover){.pager button:enabled:hover{border-color:var(--gold-light)}}
+@media(max-width:420px){.pager{gap:5px}.pager button,.pager .step{width:38px;height:38px}.pager button[aria-current]{width:44px;height:44px;margin:0 11px}.pager i{width:10px}}
+
 .note{padding:16vh 20px;text-align:center;font-size:1.15rem}
 .note[hidden]{display:none}
 
@@ -114,6 +126,7 @@ dialog[open]{display:flex;flex-direction:column}
 <main>
   <nav class="chips ml" id="chips" aria-label="മറ്റു വീഡിയോകൾ"></nav>
   <div class="wall" id="wall"></div>
+  <nav class="pager" id="pager" aria-label="പേജുകൾ" hidden></nav>
   <div class="note" id="note" role="status" hidden>വീഡിയോകൾ ഉടൻ ഇവിടെ കാണാം.</div>
 </main>
 <div class="band" aria-hidden="true"></div>
@@ -175,12 +188,55 @@ function screenFor(v, i) {
   return b;
 }
 
+const PER = 8;   // videos on one page
+let page = Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1);
+const pages = () => Math.max(1, Math.ceil(videos.length / PER));
+
+function go(p) {
+  page = p;
+  history.replaceState(history.state, '', location.pathname + location.search + (p ? '#' + (p + 1) : ''));
+  build();
+  $('pager').querySelector('[aria-current]').focus({ preventScroll: true });
+  const top = $('wall').getBoundingClientRect().top + scrollY - 14;
+  if (scrollY > top) scrollTo({ top, behavior: 'instant' });
+}
+
+function pager() {
+  const n = pages(), nav = $('pager');
+  nav.hidden = n < 2;
+  if (n < 2) return nav.replaceChildren();
+  const button = (label, to, inside) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', label); b.innerHTML = inside; b.onclick = () => go(to);
+    return b;
+  };
+  const step = (label, to, path) => {
+    const b = button(label, to, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`);
+    b.className = 'step'; b.disabled = to < 0 || to >= n;
+    return b;
+  };
+  const items = [step('മുമ്പത്തെ പേജ്', page - 1, 'M15 5l-7 7 7 7')];
+  let last = -1;
+  for (let i = 0; i < n; i++) {
+    if (n > 5 && i && i < n - 1 && Math.abs(i - page) > (page === 0 || page === n - 1 ? 2 : 1)) continue;
+    if (i - last > 1) { const gap = document.createElement('i'); gap.textContent = '…'; items.push(gap); }
+    const b = button('പേജ് ' + (i + 1), i, i + 1);
+    if (i === page) b.setAttribute('aria-current', 'page');
+    items.push(b); last = i;
+  }
+  items.push(step('അടുത്ത പേജ്', page + 1, 'M9 5l7 7-7 7'));
+  nav.replaceChildren(...items);
+  // The next page's pictures are fetched early, so it opens at once.
+  if (!calm) (window.requestIdleCallback || setTimeout)(() => videos.slice((page + 1) * PER, (page + 2) * PER).forEach((v) => { new Image().src = still(v); }));
+}
+
 /* Fill each row until it is wide enough for its height; every row then spans the wall exactly. */
 function build() {
   const wide = innerWidth < 760 ? 1.1 : Math.max(2.2, innerWidth / (innerHeight * 0.5));
   const rows = [];
   let row = { shape: 0, items: [] };
-  for (const v of videos) {
+  page = Math.min(page, pages() - 1);
+  for (const v of videos.slice(page * PER, (page + 1) * PER)) {
     row.items.push(v); row.shape += v.w / v.h;
     if (row.shape >= wide) { rows.push(row); row = { shape: 0, items: [] }; }
   }
@@ -200,6 +256,7 @@ function build() {
     return div;
   }));
   $('note').hidden = videos.length > 0;
+  pager();
 }
 
 let at = 0;
@@ -226,7 +283,11 @@ function show(i) {
 // The phone's back button closes the video and returns to the wall.
 addEventListener('popstate', () => {
   $('stage').replaceChildren();
-  if ($('player').open) $('player').close();
+  if ($('player').open) {
+    $('player').close();
+    const p = Math.floor(at / PER);
+    if (p !== page) return go(p);   // the wall shows the video that was just watched
+  }
   document.querySelectorAll('.screen video').forEach((c) => { inView.unobserve(c); inView.observe(c); });
 });
 $('close').onclick = () => history.back();
