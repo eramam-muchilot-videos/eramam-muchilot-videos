@@ -22,9 +22,8 @@
   --f-body:"Plus Jakarta Sans","Anek Malayalam",system-ui,-apple-system,"Segoe UI",sans-serif;
   --edge:10px;--card:26px;--tile:22px;--gap:10px}
 *{box-sizing:border-box}
-html{background:var(--ground);-webkit-text-size-adjust:100%}
+html{background:radial-gradient(ellipse at 0 20%,rgba(192,138,46,.16),transparent 48%),radial-gradient(ellipse at 100% 48%,rgba(163,22,27,.1),transparent 45%),radial-gradient(ellipse at 15% 90%,rgba(192,138,46,.14),transparent 45%),var(--ground);-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100svh;display:flex;flex-direction:column;color:var(--ink);font-family:var(--f-body);line-height:1.5;
-  background:radial-gradient(ellipse at 0 20%,rgba(192,138,46,.16),transparent 48%),radial-gradient(ellipse at 100% 48%,rgba(163,22,27,.1),transparent 45%),radial-gradient(ellipse at 15% 90%,rgba(192,138,46,.14),transparent 45%),var(--ground);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
@@ -51,23 +50,27 @@ h1 .en{display:block;margin-top:5px;font-family:var(--f-display);font-size:clamp
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 var(--edge) 14px}
 .chips:empty{display:none}
 .chips a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #ffd59a40;background:#fff7ec0d;color:var(--cream);font-weight:600;font-size:.92rem;text-decoration:none}
+.chips a[aria-current]{color:#4A0A0D;border-color:transparent;background:linear-gradient(135deg,#ffe7c4,#f3bd72)}
 @media(min-width:760px){.chips{flex-wrap:wrap}}
 
-/* The wall: rows of screens, each video in its own shape. */
+/* The wall: a grid of equal cards. Pages hold 8 videos, so the grid of 2 or 4 is always full. */
 main{flex:1}
-.wall{display:flex;flex-direction:column;gap:var(--gap);padding:0 var(--edge)}
-.row{display:flex;gap:var(--gap);width:100%;margin:0 auto}
-.screen{position:relative;min-width:0;overflow:hidden;isolation:isolate;border-radius:var(--tile);background:var(--maroon);text-align:left;color:var(--cream);
-  box-shadow:0 14px 34px rgba(0,0,0,.28);animation:on .5s both}
-.screen::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,213,154,.35)}
-@keyframes on{from{opacity:0;filter:brightness(2)}60%{opacity:1}to{opacity:1;filter:none}}
-.screen img,.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.screen video{opacity:0;transition:opacity .25s}
+.wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px var(--gap);padding:0 var(--edge)}
+.card{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0;text-align:left;animation:on .45s both}
+@keyframes on{from{opacity:0;transform:translateY(8px)}}
+.screen{display:block;position:relative;aspect-ratio:3/4;overflow:hidden;isolation:isolate;border-radius:var(--tile);
+  background:radial-gradient(circle at 50% 45%,#7a1418,var(--maroon) 70%);box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.screen::before{content:"";position:absolute;inset:0;margin:auto;width:36%;aspect-ratio:1;border-radius:50%;background:url(logo.webp) center/cover;opacity:.3}
+.screen::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,213,154,.3);transition:box-shadow .2s;background:linear-gradient(transparent 62%,rgba(30,4,6,.6))}
+.screen img,.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;transition:transform .5s}
+.screen video{opacity:0;transition:opacity .25s,transform .5s}
 .screen video.live{opacity:1}
-.name{position:absolute;z-index:1;inset:auto 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(40,6,8,.82));font-size:.92rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.name:empty{display:none}
-.screen:active{opacity:.8}
-@media(hover:hover){.screen:hover::after{box-shadow:inset 0 0 0 2px rgba(255,213,154,.85)}}
+.play{position:absolute;z-index:3;left:10px;bottom:10px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:var(--gold-light);background:rgba(40,6,8,.72);border:1.5px solid var(--gold);transition:background .2s,color .2s}
+.play svg{width:16px;height:16px;fill:currentColor;margin-left:2px}
+.name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:9px 4px 0;font-size:.95rem;font-weight:600;line-height:1.35;color:var(--cream);overflow-wrap:anywhere}
+.from{display:block;margin:2px 4px 0;font-size:.8rem;line-height:1.35;color:#d9b98c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card:active .screen{opacity:.8}
+@media(hover:hover){.card:hover .screen::after{box-shadow:inset 0 0 0 2px var(--gold)}.card:hover img,.card:hover video{transform:scale(1.04)}.card:hover .play{background:var(--gold-light);color:var(--maroon)}}
 
 .pager{display:flex;justify-content:center;align-items:center;gap:8px;padding:26px var(--edge) 10px}
 .pager[hidden]{display:none}
@@ -106,12 +109,15 @@ dialog[open]{display:flex;flex-direction:column}
 .stage>*{display:block;width:100%;height:100%;border:0;object-fit:contain}
 
 @media(min-width:760px){
-  :root{--edge:16px;--gap:16px;--tile:28px;--card:36px}
+  :root{--edge:20px;--gap:20px;--tile:22px;--card:32px}
+  body{width:100%;max-width:1400px;margin-inline:auto}
+  .wall{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px var(--gap)}
+  .play{left:14px;bottom:14px;width:46px;height:46px}
   .hero{padding:28px 36px 30px}
   .band{margin-block:20px}
   footer{padding:28px 36px}footer .btn{flex:none}
 }
-@media(prefers-reduced-motion:reduce){.screen{animation:none}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}.card *{transition:none!important}}
 </style>
 </head>
 <body>
@@ -120,7 +126,7 @@ dialog[open]{display:flex;flex-direction:column}
   <span><b class="ml">എരമം ശ്രീ പുല്ലൂര് മുച്ചിലോട്ട്</b><small>Muchilottu Bhagavathi Kshethram</small></span>
 </a>
 <header class="hero">
-  <h1><span class="ml">പെരുങ്കളിയാട്ടം വീഡിയോകൾ</span><span class="en">Perumgaliyattam 2027</span></h1>
+  <h1><span class="ml" id="heading">പെരുങ്കളിയാട്ടം വീഡിയോകൾ</span><span class="en">Perumgaliyattam 2027</span></h1>
 </header>
 <div class="band" aria-hidden="true"></div>
 <main>
@@ -146,13 +152,16 @@ dialog[open]{display:flex;flex-direction:column}
 let published = /*VIDEOS*/[];
 let videos = published;
 const address = /*ADDRESS*/'';   // which wall this is: '' is the main one
-const links = /*LINKS*/[];       // the other walls that have videos
-const live = /*LIVE*/null;       // {key, folders}: lets the page ask Google Drive itself, so a new video shows at once
+let links = /*LINKS*/[];         // a heading for each folder: {to, name, folder}
+const live = /*LIVE*/null;       // {key, folder}: lets the page ask Google Drive itself, so a new video shows at once
+/* A folder made a moment ago has no page of its own yet: the main page shows it, at ?folder=its id. */
+const visiting = !address && live && new URLSearchParams(location.search).get('folder');
+if (visiting) published = videos = [];
 let inDrive = null;              // what Drive answered last
 
 const $ = (id) => document.getElementById(id);
 const drive = (v, path) => `https://drive.google.com/${path}${encodeURIComponent(v.id)}`;
-const title = (v) => v.name || 'വീഡിയോ ' + (videos.indexOf(v) + 1);
+const title = (v) => v.name || 'വീഡിയോ ' + (videos.length - videos.indexOf(v));   // the oldest is 1, so a number stays when videos are added
 const still = (v) => v.clip ? `media/${v.id}.jpg` : drive(v, 'thumbnail?sz=w640&id=');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
 
@@ -166,13 +175,14 @@ const inView = new IntersectionObserver((entries) => {
 }, { threshold: 0.25 });
 
 function screenFor(v, i) {
-  const b = document.createElement('button');
+  const card = document.createElement('button');
+  card.className = 'card';
+  card.style.animationDelay = i * 40 + 'ms';
+  card.setAttribute('aria-label', title(v) + ' കാണുക');
+  const b = document.createElement('span');
   b.className = 'screen';
-  b.style.flex = `${v.w / v.h} 1 0`;
-  b.style.animationDelay = Math.min(i, 10) * 60 + 'ms';
-  b.setAttribute('aria-label', title(v) + ' കാണുക');
   const img = new Image();
-  img.alt = ''; img.decoding = 'async'; img.loading = i < 6 ? 'eager' : 'lazy';
+  img.alt = ''; img.decoding = 'async'; img.loading = i < 4 ? 'eager' : 'lazy';
   let tries = 0;
   img.onerror = () => {   // Drive needs a moment to make the picture of a new video
     img.style.visibility = 'hidden';
@@ -189,11 +199,14 @@ function screenFor(v, i) {
     b.append(clip);
     inView.observe(clip);
   }
-  const name = document.createElement('span');
-  name.className = 'name'; name.textContent = v.name;
-  b.append(name);
-  b.onclick = () => { history.pushState({ player: 1 }, ''); show(videos.indexOf(v)); };
-  return b;
+  const play = document.createElement('span');
+  play.className = 'play'; play.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z"/></svg>';
+  b.append(play);
+  const line = (cls, text) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; return e; };
+  card.append(b, line('name ml', title(v)));
+  if (v.wall && !address) card.append(line('from ml', v.wall));
+  card.onclick = () => { history.pushState({ player: 1 }, ''); show(videos.indexOf(v)); };
+  return card;
 }
 
 const PER = 8;   // videos on one page
@@ -238,31 +251,10 @@ function pager() {
   if (!calm) (window.requestIdleCallback || setTimeout)(() => videos.slice((page + 1) * PER, (page + 2) * PER).forEach((v) => { new Image().src = still(v); }));
 }
 
-/* Fill each row until it is wide enough for its height; every row then spans the wall exactly. */
 function build() {
-  const wide = innerWidth < 760 ? 1.1 : Math.max(2.2, innerWidth / (innerHeight * 0.5));
-  const rows = [];
-  let row = { shape: 0, items: [] };
   page = Math.min(page, pages() - 1);
-  for (const v of videos.slice(page * PER, (page + 1) * PER)) {
-    row.items.push(v); row.shape += v.w / v.h;
-    if (row.shape >= wide) { rows.push(row); row = { shape: 0, items: [] }; }
-  }
-  if (row.items.length) {
-    const last = rows[rows.length - 1];
-    if (last && row.shape < wide * 0.6) { last.items.push(...row.items); last.shape += row.shape; }
-    else rows.push(row);
-  }
   inView.disconnect();
-  let i = 0;
-  $('wall').replaceChildren(...rows.map((r) => {
-    const div = document.createElement('div');
-    div.className = 'row';
-    div.style.aspectRatio = r.shape;
-    div.style.maxWidth = `calc(${r.shape} * 82svh)`;
-    div.append(...r.items.map((v) => screenFor(v, i++)));
-    return div;
-  }));
+  $('wall').replaceChildren(...videos.slice(page * PER, (page + 1) * PER).map(screenFor));
   $('note').hidden = videos.length > 0;
   pager();
 }
@@ -316,7 +308,7 @@ $('next').onclick = () => show(at + 1);
 
 /* A wall left open picks up new videos by itself. */
 async function refresh() {
-  if (document.hidden || $('player').open) return;
+  if (visiting || document.hidden || $('player').open) return;
   try {
     const res = await fetch('state.json', { cache: 'no-cache' });
     if (!res.ok) return;
@@ -346,22 +338,48 @@ function merge() {
   videos = now; build();
 }
 
+async function drive3(ask) {
+  const res = await fetch('https://www.googleapis.com/drive/v3/files?' + new URLSearchParams({ ...ask, key: live.key }));
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+/* Everything directly inside these folders. */
+async function inside(folders) {
+  const found = [];
+  for (let i = 0; i < folders.length; i += 40) {
+    const q = `(${folders.slice(i, i + 40).map((f) => `'${f}' in parents`).join(' or ')}) and trashed = false and (mimeType contains 'video/' or mimeType = 'application/vnd.google-apps.folder')`;
+    let pageToken = '';
+    do {
+      const page = await drive3({ q, pageSize: 1000, fields: 'nextPageToken,files(id,name,mimeType,createdTime,videoMediaMetadata(width,height))', ...(pageToken && { pageToken }) });
+      found.push(...page.files);
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+  }
+  return found;
+}
+
 async function askDrive() {
   if (!live || document.hidden || $('player').open) return;
   try {
-    const found = new Map();
-    let next = '';
-    do {
-      const q = `(${live.folders.map((f) => `'${f}' in parents`).join(' or ')}) and mimeType contains 'video/' and trashed = false`;
-      const ask = new URLSearchParams({ q, key: live.key, pageSize: 1000, fields: 'nextPageToken,files(id,name,createdTime,videoMediaMetadata(width,height))' });
-      if (next) ask.set('pageToken', next);
-      const res = await fetch('https://www.googleapis.com/drive/v3/files?' + ask);
-      if (!res.ok) return;   // the published wall stays
-      const page = await res.json();
-      for (const f of page.files) found.set(f.id, f);
-      next = page.nextPageToken;
-    } while (next);
-    inDrive = found; merge();
+    const isFolder = (f) => f.mimeType === 'application/vnd.google-apps.folder';
+    let found = await inside([live.folder]);
+    if (visiting) {
+      const own = found.find((f) => isFolder(f) && f.id === visiting);   // only the temple's own folders
+      if (!own) return;
+      headings([...links, { to: '?folder=' + encodeURIComponent(own.id), name: own.name.trim(), folder: own.id }]);
+      $('heading').textContent = document.title = own.name.trim();
+      found = await inside([own.id]);
+    } else if (!address) {   // the main wall: its headings, and the videos of every folder
+      const folders = found.filter(isFolder);
+      const known = links.filter((l) => folders.some((f) => f.id === l.folder));
+      const fresh = folders.filter((f) => !links.some((l) => l.folder === f.id));
+      headings([...known.map((l) => ({ ...l, name: folders.find((f) => f.id === l.folder).name.trim() })),
+        ...fresh.map((f) => ({ to: '?folder=' + encodeURIComponent(f.id), name: f.name.trim(), folder: f.id }))]);
+      if (folders.length) found = found.concat(await inside(folders.map((f) => f.id)));
+    }
+    inDrive = new Map(found.filter((f) => !isFolder(f)).map((f) => [f.id, f]));
+    merge();
   } catch { /* offline, or Google is busy: the published wall stays */ }
 }
 if (live) {
@@ -369,14 +387,22 @@ if (live) {
   document.addEventListener('visibilitychange', askDrive);
 }
 
-for (const l of address ? [{ to: './', name: 'എല്ലാ വീഡിയോകളും' }] : links) {
-  const a = document.createElement('a');
-  a.href = address ? l.to : l.to + '/'; a.textContent = l.name;
-  $('chips').append(a);
+function headings(list) {
+  list = [{ to: './', name: 'എല്ലാം' }, ...list];
+  const text = JSON.stringify(list);
+  if (headings.shown === text) return;
+  headings.shown = text;
+  $('chips').replaceChildren(...list.map((l) => {
+    const a = document.createElement('a');
+    a.href = /^[.?]/.test(l.to) ? l.to : l.to + '/'; a.textContent = l.name;
+    if (visiting ? l.folder === visiting : l.to === (address || './')) a.setAttribute('aria-current', 'page');
+    return a;
+  }));
+  const now = $('chips').querySelector('[aria-current]');
+  if (now) $('chips').scrollLeft = now.offsetLeft - (innerWidth - now.offsetWidth) / 2;
 }
+headings(links);
 
-let width = innerWidth;
-addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; build(); } });
 if (history.state && history.state.player) history.replaceState(null, '');
 build();
 refresh();

@@ -5,7 +5,7 @@ a still picture, a short silent clip that plays on the wall, and a 720p copy to 
 Finished files stay in media/ (kept between runs), so only new videos take time.
 The result goes to public/, which the workflow publishes.
 """
-import html, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.request
+import hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.request
 from pathlib import Path
 
 FOLDER = os.environ['FOLDER']
@@ -22,6 +22,7 @@ ROOM = 900 * 1024 * 1024   # GitHub Pages allows 1 GB for the whole site
 # PRINTED IN THE SOUVENIR BOOK: never change or remove an address (the part on the left).
 # Each one has a page for ever, even while its Drive folder is empty or missing.
 # On the right is the folder's name in Google Drive, which is also the page's heading.
+# Any other folder made inside the Drive folder gets a page by itself: see own_address().
 SECTIONS = {
     'udayasthamanam': 'ഉദയസ്തമാനം',
     'bhagavathi': 'എരമം ശ്രീ പുല്ലൂര് മുച്ചിലോട്ട് ഭഗവതി',
@@ -69,6 +70,11 @@ def folder(fid):
         elif '/type/video/' in part:
             videos.append((fid, name))
     return videos, folders
+
+
+def own_address(fid):
+    """The address of a folder that is not in SECTIONS. It comes from the folder's id, so renaming the folder keeps it."""
+    return 'folder-' + hashlib.sha256(fid.encode()).hexdigest()[:8]
 
 
 def published():
@@ -147,23 +153,32 @@ def main():
     listed, inside = folder(FOLDER)          # if this fails the run stops and the site stays as it is
     print('Main wall', flush=True)
     state = {'': {'folder': FOLDER, 'videos': wall(listed, since)}}
+    in_drive = dict(inside)
     named = {plain(name): fid for fid, name in inside}
+    walls = []                               # (address, folder id, heading), in the order of the headings
     for address, name in SECTIONS.items():
-        last = before.get(address, {'folder': None, 'videos': []})
-        fid = named.get(plain(name)) or last['folder']   # a renamed folder is still found by its id
-        print(address, '' if fid else '(no Drive folder yet)', flush=True)
+        fid = named.get(plain(name)) or before.get(address, {}).get('folder')   # a renamed folder is still found by its id
+        walls.append((address, fid, in_drive.get(fid) or name))
+    taken = {fid for _, fid, _ in walls}
+    for fid, name in sorted(inside, key=lambda f: f[1]):
+        if fid not in taken:
+            walls.append((own_address(fid), fid, name))
+    listed_now = {a for a, _, _ in walls}
+    for address, s in before.items():        # a page that was online once stays, as its address may be printed
+        if address and address not in listed_now:
+            walls.append((address, s['folder'], s.get('name', '')))
+    for address, fid, name in walls:
+        last = {'videos': [], **before.get(address, {}), 'folder': fid, 'name': name}
+        print(address, name, '' if fid else '(no Drive folder yet)', flush=True)
         try:
-            state[address] = {'folder': fid, 'videos': wall(folder(fid)[0], since) if fid else []}
+            gone = address not in SECTIONS and fid not in in_drive   # deleted, or moved out of the Drive folder
+            state[address] = {'folder': fid, 'name': name, 'videos': wall(folder(fid)[0], since) if fid and not gone else []}
         except Exception as e:               # a folder that cannot be read now keeps its last videos
             print('  kept as it was:', e, flush=True)
             state[address] = last
     # The main wall shows every video: those beside the folders and those inside them.
-    everything = {v['id']: v for s in state.values() for v in s['videos']}
-    state['']['videos'] = sorted((dict(v) for v in everything.values()), key=lambda v: -v['added'])
-    known = {plain(n) for n in SECTIONS.values()} | {plain(n) for f, n in inside if f in [s['folder'] for s in state.values()]}
-    for fid, name in inside:
-        if plain(name) not in known:
-            print('Folder without a page:', name)
+    everything = {v['id']: dict(v, wall=s.get('name', '')) for s in state.values() for v in s['videos']}
+    state['']['videos'] = sorted(everything.values(), key=lambda v: -v['added'])
 
     every = {v['id'] for s in state.values() for v in s['videos']}
     for old in MEDIA.iterdir():              # videos taken out of the folders
@@ -193,19 +208,17 @@ def main():
 
     dump = lambda x: json.dumps(x, ensure_ascii=False).replace('<', '\\u003c')
     (PUBLIC / 'state.json').write_text(dump(state))
-    links = [{'to': a, 'name': n} for a, n in SECTIONS.items() if state[a]['videos']]
+    links = [{'to': a, 'name': n, 'folder': f} for a, f, n in walls if f in in_drive]
     template = Path('index.html').read_text()
     for address, s in state.items():
         page = template.replace('/*VIDEOS*/[]', dump(s['videos']), 1)
-        look = [s['folder']] if address else [x['folder'] for x in state.values()]
-        if re.fullmatch(r'[\w-]{30,60}', KEY) and any(look):
-            page = page.replace('/*LIVE*/null', dump({'key': KEY, 'folders': [f for f in look if f]}), 1)
+        if re.fullmatch(r'[\w-]{30,60}', KEY) and s['folder']:
+            page = page.replace('/*LIVE*/null', dump({'key': KEY, 'folder': s['folder']}), 1)
         if address:
             page = page.replace('<base href="./">', '<base href="../">', 1).replace("/*ADDRESS*/''", f"'{address}'", 1)
-            page = page.replace('പെരുങ്കളിയാട്ടം വീഡിയോകൾ</span>', html.escape(SECTIONS[address]) + '</span>', 1)
-            page = page.replace('<title>വീഡിയോകൾ', '<title>' + html.escape(SECTIONS[address]), 1)
-        else:
-            page = page.replace('/*LINKS*/[]', dump(links), 1)
+            page = page.replace('പെരുങ്കളിയാട്ടം വീഡിയോകൾ</span>', html.escape(s['name']) + '</span>', 1)
+            page = page.replace('<title>വീഡിയോകൾ', '<title>' + html.escape(s['name']), 1)
+        page = page.replace('/*LINKS*/[]', dump(links), 1)
         (PUBLIC / address).mkdir(exist_ok=True)
         (PUBLIC / address / 'index.html').write_text(page)
     for f in ('logo.webp', 'icon.png', 'share.jpg'):
